@@ -17,6 +17,7 @@
   // Lưu URL luồng gần nhất để phản hồi tức thì nếu content.js nạp sau thời điểm quét đầu
   let lastStreamUrl = null;
   let jwReadyHooked = false;
+  const STREAM_URL_RE = /\.(m3u8|mpd|vl|mp4|webm)(\?|$)/i;
 
   /**
    * Phát sự kiện thông báo URL stream tìm được sang ISOLATED world.
@@ -29,6 +30,37 @@
     } catch {
       // Bỏ qua nếu cửa sổ đang bị đóng hoặc hạn chế dispatch
     }
+  }
+
+  /**
+   * Kiểm tra URL có phải luồng media cần bắt hay không.
+   */
+  function checkAndEmitUrl(url) {
+    if (typeof url === 'string' && STREAM_URL_RE.test(url)) {
+      emitStreamUrl(url);
+    }
+  }
+
+  // Theo dõi fetch và XHR trong MAIN world để bắt link .m3u8/.vl/.mp4 từ mọi trình phát (HLS.js, Artplayer, Video.js...)
+  if (typeof window.fetch === 'function') {
+    const origFetch = window.fetch;
+    window.fetch = function (input, init) {
+      try {
+        const reqUrl = typeof input === 'string' ? input : (input && input.url);
+        checkAndEmitUrl(reqUrl);
+      } catch {}
+      return origFetch.apply(this, arguments);
+    };
+  }
+
+  if (typeof XMLHttpRequest !== 'undefined' && XMLHttpRequest.prototype && XMLHttpRequest.prototype.open) {
+    const origOpen = XMLHttpRequest.prototype.open;
+    XMLHttpRequest.prototype.open = function (_method, url) {
+      try {
+        checkAndEmitUrl(typeof url === 'string' ? url : String(url || ''));
+      } catch {}
+      return origOpen.apply(this, arguments);
+    };
   }
 
   /**
@@ -68,6 +100,20 @@
       }
     } catch {
       // Bỏ qua lỗi đọc window.__SRC
+    }
+
+    try {
+      if (typeof performance !== 'undefined' && typeof performance.getEntriesByType === 'function') {
+        const entries = performance.getEntriesByType('resource');
+        for (let i = entries.length - 1; i >= 0; i--) {
+          if (entries[i] && entries[i].name && STREAM_URL_RE.test(entries[i].name)) {
+            emitStreamUrl(entries[i].name);
+            break;
+          }
+        }
+      }
+    } catch {
+      // Bỏ qua lỗi đọc PerformanceResourceTiming
     }
   }
 

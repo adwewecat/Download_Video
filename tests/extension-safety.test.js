@@ -13,12 +13,18 @@ const MANIFEST_PATH = path.join(ROOT, 'extension', 'manifest.json');
 const PROBE_PATH = path.join(ROOT, 'extension', 'content', 'page-probe.js');
 const CONTENT_PATH = path.join(ROOT, 'extension', 'content', 'content.js');
 const BACKGROUND_PATH = path.join(ROOT, 'extension', 'background.js');
+const HLS_UTILS_PATH = path.join(ROOT, 'extension', 'hls-utils.js');
+const OFFSCREEN_PATH = path.join(ROOT, 'extension', 'offscreen.js');
+const POPUP_PATH = path.join(ROOT, 'extension', 'popup.js');
 const MOBILE_PATH = path.join(ROOT, 'android-app', 'app', 'src', 'main', 'assets', 'dvi_mobile_content.js');
 const UTILS_PATH = path.join(ROOT, 'extension', 'content', 'media-utils.js');
 
 test('tất cả script JS của extension và mobile phải hợp lệ cú pháp (không SyntaxError)', () => {
   const jsFiles = [
     BACKGROUND_PATH,
+    HLS_UTILS_PATH,
+    OFFSCREEN_PATH,
+    POPUP_PATH,
     UTILS_PATH,
     CONTENT_PATH,
     PROBE_PATH,

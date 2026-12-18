@@ -1,0 +1,15 @@
+# Project Progress
+
+> **Rotation Rule:** Prepend new entries to the top of **Recent Milestones**. Keep at most **10 entries** here; move older entries (#11+) to `ARCHIVE.md`.
+
+## Recent Milestones
+
+- **[2026-12-18] Pure-extension standalone download & folder memory**
+  - **Done:** Added in-extension HLS (`.m3u8`/`.vl`, including AES-128 & fMP4) downloader via MV3 Offscreen Document (`extension/hls-utils.js`, `extension/offscreen.html`, `extension/offscreen.js`), automatic fallback in `extension/background.js` when Native Host is not installed, `fetch`/`XHR`/`performance` stream capture in `extension/content/page-probe.js`, and remembered subfolder + `saveAs: false` default via `extension/popup.html` & `extension/popup.js` (`chrome.storage.local`). Added unit tests in `tests/hls-utils.test.js` and updated `tests/extension-safety.test.js`.
+  - **Issues Fixed:** Eliminated `"Chưa cài trình hỗ trợ — chạy native-host\setup.bat"` blocker for HLS/direct streams so users only need to load the extension, and stopped repeated folder prompts by remembering `dvi_save_subfolder` (`Download_Video` default) with `dvi_ask_every_time: false`.
+  - **Next:** Reload the unpacked extension in `chrome://extensions` and test downloading on the target video site (note: Node.js is not in `PATH` on this machine, so `node --test` could not be executed locally).
+
+- **[2026-12-18] Skill_Workflow_A.I integrated into Download_Video**
+  - **Done:** Cloned `Download_Video.git` (`v2.1.0`: Chrome Extension MV3 + PowerShell Native Host + Android Kotlin/Chaquopy app), installed all 42 skills into `.agents/skills/`, verified global MCP config (`playwright`, `private-journal`, `context7` in `~/.gemini/config/mcp_config.json`), added `.env` & `.private-journal/` to `.gitignore`, populated `GEMINI.md` (< 300 lines) with real architecture/manifests/commands, and initialized `PROGRESS.md`.
+  - **Issues Fixed:** Trimmed legacy work-log bloat from `GEMINI.md` (475 lines -> ~76 lines) and added missing `.env`/`.private-journal/` ignores to `.gitignore`.
+  - **Next:** Ready for feature or bugfix tasks following `GEMINI.md` + `PROGRESS.md` layered startup, Context7 lookup, TDD, subagent execution, and verification.

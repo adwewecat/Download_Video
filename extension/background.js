@@ -18,6 +18,58 @@ const COOKIE_DOMAINS = {
 };
 
 let activeJobCount = 0;
+const activeHlsJobs = new Map();
+const pendingBlobRevokes = new Map();
+
+/**
+ * Đọc cấu hình thư mục lưu và tùy chọn hỏi nơi lưu từ chrome.storage.local.
+ */
+function getDownloadPrefs() {
+  return new Promise((resolve) => {
+    if (!chrome.storage || !chrome.storage.local) {
+      resolve({ subfolder: 'Download_Video', askEveryTime: false });
+      return;
+    }
+    chrome.storage.local.get(
+      { dvi_save_subfolder: 'Download_Video', dvi_ask_every_time: false },
+      (items) => {
+        if (chrome.runtime.lastError || !items) {
+          resolve({ subfolder: 'Download_Video', askEveryTime: false });
+          return;
+        }
+        const rawSub = typeof items.dvi_save_subfolder === 'string' ? items.dvi_save_subfolder : '';
+        const cleanSub = rawSub.replace(/[\\:*?"<>|]/g, '/').replace(/^\/+|\/+$/g, '');
+        resolve({
+          subfolder: cleanSub,
+          askEveryTime: Boolean(items.dvi_ask_every_time)
+        });
+      }
+    );
+  });
+}
+
+/**
+ * Tạo tên file an toàn từ tiêu đề trang để lưu qua chrome.downloads.
+ */
+function buildSafeVideoFilename(title, ext = 'mp4') {
+  const cleanTitle = String(title || 'video')
+    .replace(/[\u0000-\u001f<>:"/\\|?*]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 100) || 'video';
+  return `${cleanTitle}.${ext}`;
+}
+
+/**
+ * Ghép thư mục con đã nhớ vào tên file tương đối cho chrome.downloads.
+ */
+function applySubfolder(filename, subfolder) {
+  const base = String(filename || '').replace(/^\/+/, '');
+  if (!base) return '';
+  if (!subfolder) return base;
+  if (base.startsWith(`${subfolder}/`)) return base;
+  return `${subfolder}/${base}`;
+}
 
 /**
  * Cập nhật số lượng tiến trình tải đang chạy trên icon extension.
@@ -69,6 +121,19 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return false;
   }
 
+  // Nhận tiến độ tải HLS từ Offscreen Document và chuyển tiếp về tab
+  if (message.type === 'DVI_HLS_PROGRESS' && message.jobId) {
+    const jobTarget = activeHlsJobs.get(message.jobId);
+    if (jobTarget) {
+      sendToTab(jobTarget.tabId, jobTarget.frameId, {
+        type: 'DVI_PROGRESS',
+        jobId: message.jobId,
+        percent: message.percent
+      });
+    }
+    return false;
+  }
+
   return false;
 });
 
@@ -77,24 +142,29 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
  * Lưu ý: Không truyền header `Referer` qua options.headers vì Chrome cấm các header
  * hạn chế của Fetch/XHR và sẽ từ chối lệnh chrome.downloads.download.
  */
-async function handleDirectDownload({ url, filename }) {
+async function handleDirectDownload({ url, filename, saveAs }) {
   if (!url || typeof url !== 'string') {
     return { ok: false, error: 'URL không hợp lệ' };
   }
 
   const trimmed = url.trim();
-  const isValidScheme = /^https?:\/\//i.test(trimmed) || /^data:/i.test(trimmed);
+  const isValidScheme =
+    /^https?:\/\//i.test(trimmed) ||
+    /^data:/i.test(trimmed) ||
+    /^blob:chrome-extension:\/\//i.test(trimmed);
   if (!isValidScheme) {
     return { ok: false, error: 'Giao thức không được hỗ trợ tải trực tiếp' };
   }
 
+  const prefs = await getDownloadPrefs();
   const options = {
     url: trimmed,
-    conflictAction: 'uniquify'
+    conflictAction: 'uniquify',
+    saveAs: typeof saveAs === 'boolean' ? saveAs : prefs.askEveryTime
   };
 
   if (filename && typeof filename === 'string' && filename.trim()) {
-    options.filename = filename.trim();
+    options.filename = applySubfolder(filename.trim(), prefs.subfolder);
   }
 
   try {
@@ -178,7 +248,101 @@ function sendToTab(tabId, frameId, msg) {
 }
 
 /**
- * Quản lý vòng đời của một tác vụ tải qua yt-dlp Native Host.
+ * Đảm bảo Offscreen Document đang chạy để xử lý tải HLS và tạo Blob URL.
+ */
+async function ensureOffscreenDocument() {
+  if (!chrome.offscreen) {
+    throw new Error('Trình duyệt không hỗ trợ Offscreen API');
+  }
+  const offscreenUrl = chrome.runtime.getURL('offscreen.html');
+  if (chrome.runtime.getContexts) {
+    const contexts = await chrome.runtime.getContexts({
+      contextTypes: ['OFFSCREEN_DOCUMENT'],
+      documentUrls: [offscreenUrl]
+    });
+    if (contexts.length > 0) return;
+  }
+  try {
+    await chrome.offscreen.createDocument({
+      url: 'offscreen.html',
+      reasons: ['BLOBS'],
+      justification: 'Tải và ghép phân đoạn video HLS thành Blob không cần Native Host'
+    });
+  } catch (err) {
+    if (!String(err && err.message).includes('Only a single offscreen')) {
+      throw err;
+    }
+  }
+}
+
+/**
+ * Dự phòng tải trực tiếp hoàn toàn trong Extension khi chưa cài Native Host:
+ * - Luồng HLS (.m3u8 / .vl): tải & ghép phân đoạn qua Offscreen Document.
+ * - Video HTTP trực tiếp (.mp4/.webm/CDN): tải thẳng qua chrome.downloads.
+ */
+async function fallbackInBrowserDownload({ jobId, url, referer, quality, title, tabId, frameId }) {
+  updateBadge(1);
+  try {
+    const isHls = /\.(m3u8|vl)(\?|$)/i.test(url);
+    const isDirectMedia =
+      /\.(mp4|webm|m4v|mov|mp3|m4a)(\?|$)/i.test(url) ||
+      /(fbcdn\.net|tiktokcdn|cdninstagram|googlevideo\.com)/i.test(url);
+
+    if (isHls) {
+      await ensureOffscreenDocument();
+      activeHlsJobs.set(jobId, { tabId, frameId });
+      const suggestedName = buildSafeVideoFilename(title, 'mp4');
+      const res = await chrome.runtime.sendMessage({
+        type: 'DVI_OFFSCREEN_HLS',
+        jobId,
+        url,
+        referer,
+        quality,
+        filename: suggestedName
+      });
+      activeHlsJobs.delete(jobId);
+
+      if (!res || !res.ok || !res.blobUrl) {
+        throw new Error((res && res.error) || 'Không thể tải luồng HLS trong trình duyệt');
+      }
+
+      const dlRes = await handleDirectDownload({ url: res.blobUrl, filename: res.filename || suggestedName });
+      if (!dlRes.ok) {
+        chrome.runtime.sendMessage({ type: 'DVI_REVOKE_BLOB_URL', blobUrl: res.blobUrl }).catch(() => {});
+        throw new Error(dlRes.error || 'Không thể lưu file video');
+      }
+      pendingBlobRevokes.set(dlRes.downloadId, res.blobUrl);
+      sendToTab(tabId, frameId, { type: 'DVI_DONE', jobId, file: res.filename || suggestedName });
+      notifyDone(res.filename || suggestedName, '', null, dlRes.downloadId);
+      return;
+    }
+
+    if (isDirectMedia) {
+      const extMatch = url.match(/\.(mp4|webm|m4v|mov|mp3|m4a)(\?|$)/i);
+      const ext = extMatch ? extMatch[1].toLowerCase() : 'mp4';
+      const suggestedName = buildSafeVideoFilename(title, ext);
+      const dlRes = await handleDirectDownload({ url, filename: suggestedName });
+      if (!dlRes.ok) {
+        throw new Error(dlRes.error || 'Không thể tải trực tiếp media');
+      }
+      sendToTab(tabId, frameId, { type: 'DVI_DONE', jobId, file: suggestedName });
+      notifyDone(suggestedName, '', null, dlRes.downloadId);
+      return;
+    }
+
+    throw new Error('Trang này cần Native Host (native-host\\setup.bat) hoặc phát video trực tiếp trước khi tải');
+  } catch (err) {
+    activeHlsJobs.delete(jobId);
+    const errMsg = err.message || 'Lỗi tải video trong trình duyệt';
+    sendToTab(tabId, frameId, { type: 'DVI_ERROR', jobId, message: errMsg });
+    notifyError(errMsg);
+  } finally {
+    updateBadge(-1);
+  }
+}
+
+/**
+ * Quản lý vòng đời của một tác vụ tải qua yt-dlp Native Host (tự động fallback nếu chưa cài Host).
  */
 async function startYtDlpJob({ jobId, url, referer, platform, quality, title, noPrompt, tabId, frameId }) {
   updateBadge(1);
@@ -196,9 +360,7 @@ async function startYtDlpJob({ jobId, url, referer, platform, quality, title, no
     port = chrome.runtime.connectNative(NATIVE_HOST_NAME);
   } catch (err) {
     finishJob();
-    const errMsg = 'Chưa cài trình hỗ trợ — chạy native-host\\setup.bat';
-    sendToTab(tabId, frameId, { type: 'DVI_ERROR', jobId, message: errMsg });
-    notifyError(errMsg);
+    fallbackInBrowserDownload({ jobId, url, referer, quality, title, tabId, frameId });
     return;
   }
 
@@ -207,14 +369,15 @@ async function startYtDlpJob({ jobId, url, referer, platform, quality, title, no
     if (finished) return;
     finishJob();
 
-    let errMsg = 'Trình hỗ trợ dừng đột ngột';
     if (chrome.runtime.lastError) {
       const lastMsg = chrome.runtime.lastError.message || '';
       if (lastMsg.includes('not found') || lastMsg.includes('specified native messaging host')) {
-        errMsg = 'Chưa cài trình hỗ trợ — chạy native-host\\setup.bat';
+        fallbackInBrowserDownload({ jobId, url, referer, quality, title, tabId, frameId });
+        return;
       }
     }
 
+    const errMsg = 'Trình hỗ trợ dừng đột ngột';
     sendToTab(tabId, frameId, { type: 'DVI_ERROR', jobId, message: errMsg });
     notifyError(errMsg);
   });
@@ -288,13 +451,21 @@ async function startYtDlpJob({ jobId, url, referer, platform, quality, title, no
   }
 }
 
-// Lưu trữ ánh xạ notifId -> filePath để mở thư mục khi bấm vào thông báo
+// Lưu trữ ánh xạ notifId -> { filePath, downloadId } để mở thư mục khi bấm vào thông báo
 const notificationPaths = new Map();
 
 /**
- * Gửi lệnh mở File Explorer và bôi đen file vừa tải.
+ * Gửi lệnh mở File Explorer và bôi đen file vừa tải (ưu tiên chrome.downloads.show nếu có downloadId).
  */
-function openFolderInExplorer(filePath) {
+function openFolderInExplorer(target) {
+  if (!target) return;
+  if (typeof target === 'object' && target.downloadId && chrome.downloads && chrome.downloads.show) {
+    try {
+      chrome.downloads.show(target.downloadId);
+      return;
+    } catch {}
+  }
+  const filePath = typeof target === 'string' ? target : target.filePath;
   if (!filePath) return;
   try {
     chrome.runtime.sendNativeMessage(
@@ -310,7 +481,7 @@ function openFolderInExplorer(filePath) {
 /**
  * Hiển thị thông báo khi tải xong (kèm đường dẫn lưu, nút mở thư mục và gợi ý VLC nếu là video 2K/4K).
  */
-function notifyDone(filePath, vcodec, height) {
+function notifyDone(filePath, vcodec, height, downloadId = null) {
   if (!chrome.notifications) return;
 
   const fileName = getBaseName(filePath);
@@ -338,10 +509,24 @@ function notifyDone(filePath, vcodec, height) {
   };
 
   const notifId = `dvi-done-${Date.now()}`;
-  notificationPaths.set(notifId, filePath);
+  notificationPaths.set(notifId, { filePath, downloadId });
 
   chrome.notifications.create(notifId, notifOptions, () => {
     void chrome.runtime.lastError;
+  });
+}
+
+// Giải phóng Blob URL sau khi chrome.downloads hoàn tất hoặc bị hủy
+if (chrome.downloads && chrome.downloads.onChanged) {
+  chrome.downloads.onChanged.addListener((delta) => {
+    if (!delta || !delta.id || !delta.state) return;
+    if (delta.state.current === 'complete' || delta.state.current === 'interrupted') {
+      const blobUrl = pendingBlobRevokes.get(delta.id);
+      if (blobUrl) {
+        pendingBlobRevokes.delete(delta.id);
+        chrome.runtime.sendMessage({ type: 'DVI_REVOKE_BLOB_URL', blobUrl }).catch(() => {});
+      }
+    }
   });
 }
 

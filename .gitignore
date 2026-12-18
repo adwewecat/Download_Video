@@ -27,3 +27,8 @@ node_modules/
 Thumbs.db
 Desktop.ini
 
+
+# Environment & local AI journal
+.env
+.env.*
+.private-journal/
