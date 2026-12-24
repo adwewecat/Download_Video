@@ -222,9 +222,9 @@ test('content.js: khởi tạo UI Shadow DOM an toàn CSP và hiện nút downlo
   assert.equal(bar.classList.contains('visible'), true);
   assert.equal(bar.style.left, '108px');
   const buttons = bar.children.filter((c) => c.classList.contains('dvi-btn'));
-  assert.equal(buttons.length, 3);
-  assert.equal(buttons[1].style.display, 'inline-flex'); // MAX
-  assert.equal(buttons[2].style.display, 'inline-flex'); // MP3
+  assert.equal(buttons.length, 2);
+  assert.equal(buttons[0].classList.contains('dvi-btn-primary'), true); // Download (best quality)
+  assert.equal(buttons[1].style.display, 'inline-flex'); // MP3
 });
 
 test('manifest.json: khai báo page-probe.js chạy ở MAIN world và file tồn tại', () => {

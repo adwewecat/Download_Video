@@ -4,6 +4,11 @@
 
 ## Recent Milestones
 
+- **[2026-12-24] Remove MAX button (always highest quality) & tighten Instagram permalink**
+  - **Done:** Removed `btnMax` from `extension/content/content.js` and updated primary `btnDownload` to always request `'best'` quality; tightened Instagram permalink matching in `extension/content/media-utils.js` (support `/<user>/p|reel/<id>/` and require numeric ID on `/stories/`). Updated `tests/extension-safety.test.js`.
+  - **Issues Fixed:** Simplified toolbar to Download (`⬇`, always highest quality) + `MP3`, and prevented `/stories/<user>/` without ID from triggering `[instagram:user]` extraction errors.
+  - **Next:** Reload the unpacked extension in `chrome://extensions` and test on Instagram.
+
 - **[2026-12-24] Fix missing Download button on Instagram feed images**
   - **Done:** Updated `findMediaAt` in `extension/content/content.js` with `rectContainsPoint(rect, x, y)` checks, `querySelectorAll('img')` fallback for sibling/parent overlay wrappers (up to 40 elements deep), and strict cursor-bounds validation on `querySelectorAll('video')`. Added regression test in `tests/extension-safety.test.js`.
   - **Issues Fixed:** Fixed images on Instagram feed not showing the Download button when covered by transparent overlay `<div>` elements or when an unrelated `<video>` existed elsewhere in a parent feed container.

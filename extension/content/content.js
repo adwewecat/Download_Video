@@ -170,7 +170,7 @@
   // Nút tải chính (⬇) tạo bằng DOM/SVG thuần để tương thích Trusted Types CSP
   const btnDownload = document.createElement('button');
   btnDownload.className = 'dvi-btn dvi-btn-primary';
-  btnDownload.title = 'Tải về (tự nhớ thư mục đã lưu • Giữ Shift để tải nhanh không hỏi lại)';
+  btnDownload.title = 'Tải về chất lượng cao nhất • Giữ Shift để tải nhanh';
   const svgNS = 'http://www.w3.org/2000/svg';
   const downloadSvg = document.createElementNS(svgNS, 'svg');
   downloadSvg.setAttribute('class', 'dvi-icon');
@@ -183,14 +183,6 @@
   downloadSvg.appendChild(downloadPath);
   btnDownload.appendChild(downloadSvg);
   bar.appendChild(btnDownload);
-
-  // Nút nét nhất (MAX) cho video 2K/4K
-  const btnMax = document.createElement('button');
-  btnMax.className = 'dvi-btn dvi-btn-max';
-  btnMax.textContent = 'MAX';
-  btnMax.title = 'Tải video nét nhất (2K/4K) • Giữ Shift để tải nhanh';
-  btnMax.style.display = 'none';
-  bar.appendChild(btnMax);
 
   // Nút tải riêng âm thanh MP3 cho video
   const btnMp3 = document.createElement('button');
@@ -297,11 +289,10 @@
     } else {
       // idle
       const isYtDlpVideo = activeTarget && activeTarget.mediaType === 'video' && activeTarget.route === 'ytdlp';
-      btnMax.style.display = isYtDlpVideo ? 'inline-flex' : 'none';
       btnMp3.style.display = isYtDlpVideo ? 'inline-flex' : 'none';
 
       if (activeTarget && activeTarget.mediaType === 'video') {
-        btnDownload.title = isYtDlpVideo ? 'Tải video (tương thích cao)' : 'Tải video';
+        btnDownload.title = 'Tải video chất lượng cao nhất • Giữ Shift để tải nhanh';
       } else {
         btnDownload.title = 'Tải ảnh';
       }
@@ -1084,14 +1075,8 @@
     }
   }
 
-  // Bắt sự kiện click vào nút (hỗ trợ giữ Shift để tải nhanh không hỏi lại)
+  // Bắt sự kiện click vào nút (luôn tải video chất lượng cao nhất; giữ Shift để tải nhanh)
   btnDownload.addEventListener('click', (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    triggerDownload('compatible', e.shiftKey);
-  });
-
-  btnMax.addEventListener('click', (e) => {
     e.preventDefault();
     e.stopPropagation();
     triggerDownload('best', e.shiftKey);

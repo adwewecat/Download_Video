@@ -249,10 +249,10 @@
       }
 
       case 'instagram': {
-        if (path.startsWith('/stories')) {
+        if (/^\/stories\/(?:highlights\/\d+|[^/?#]+\/\d+)/.test(path)) {
           return `${origin}${path}`;
         }
-        const match = /^\/(p|reel|reels)\/([^/?#]+)/.exec(path);
+        const match = /^\/(?:[^/?#]+\/)?(p|reel|reels)\/([^/?#]+)/.exec(path);
         if (match) {
           // Chuẩn hoá cả /p/, /reel/ và /reels/ về định dạng /reel/<id>/ để yt-dlp trích xuất tối ưu
           return `${origin}/reel/${match[2]}/`;
