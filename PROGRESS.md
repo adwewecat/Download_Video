@@ -4,6 +4,11 @@
 
 ## Recent Milestones
 
+- **[2026-12-24] Fix missing Download button on Instagram feed images**
+  - **Done:** Updated `findMediaAt` in `extension/content/content.js` with `rectContainsPoint(rect, x, y)` checks, `querySelectorAll('img')` fallback for sibling/parent overlay wrappers (up to 40 elements deep), and strict cursor-bounds validation on `querySelectorAll('video')`. Added regression test in `tests/extension-safety.test.js`.
+  - **Issues Fixed:** Fixed images on Instagram feed not showing the Download button when covered by transparent overlay `<div>` elements or when an unrelated `<video>` existed elsewhere in a parent feed container.
+  - **Next:** Reload the unpacked extension in `chrome://extensions` and test hovering images on Instagram feed.
+
 - **[2026-12-24] Remember OS folder (File System Access + IndexedDB) & image subfolder routing (`v2.2.2`)**
   - **Done:** Added `extension/fs-store.js` (IndexedDB `FileSystemDirectoryHandle` persistence), `extension/picker.html` + `extension/picker.js` (dedicated tab so `showDirectoryPicker` does not close on OS dialog focus loss), updated `popup.html`/`popup.js`, added direct folder saving in `offscreen.js`, and added `chrome.downloads.onDeterminingFilename` in `background.js` so HTTP images and all extension downloads stay in the remembered folder without repeated prompts.
   - **Issues Fixed:** Eliminated repeated folder selection for both video and image downloads; users can pick any OS folder once (e.g., on `D:\` or `E:\`) or use the remembered `Downloads` subfolder.

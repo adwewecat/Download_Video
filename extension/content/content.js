@@ -483,11 +483,26 @@
   }
 
   /**
+   * Kiểm tra phần tử có kích thước hợp lệ và thực sự chứa con trỏ (x, y) hay không.
+   */
+  function rectContainsPoint(rect, x, y) {
+    return (
+      rect &&
+      rect.width >= MIN_SIZE &&
+      rect.height >= MIN_SIZE &&
+      x >= rect.left &&
+      x <= rect.right &&
+      y >= rect.top &&
+      y <= rect.bottom
+    );
+  }
+
+  /**
    * Tìm phần tử media hợp lệ dưới toạ độ (x, y) bằng elementsFromPoint.
    */
   function findMediaAt(x, y) {
     const elements = document.elementsFromPoint(x, y) || [];
-    const limit = Math.min(elements.length, 20);
+    const limit = Math.min(elements.length, 40);
 
     let foundVideo = null;
     let foundImg = null;
@@ -511,20 +526,34 @@
         break; // Ưu tiên video cao nhất
       }
 
-      // Hỗ trợ Zalo Web & custom players: tìm thẻ <video> lồng bên trong container hoặc phần tử overlay
-      if (!foundVideo && el.querySelector) {
-        const innerVideo = el.querySelector('video');
-        if (innerVideo) {
-          const vRect = innerVideo.getBoundingClientRect();
-          if (vRect.width >= MIN_SIZE && vRect.height >= MIN_SIZE) {
-            foundVideo = innerVideo;
-            break;
-          }
-        }
-      }
-
       if (!foundImg && tag === 'img') {
         foundImg = el;
+      }
+
+      // Hỗ trợ Instagram / Zalo Web & custom players: chỉ lấy <video> hoặc <img> lồng bên trong nếu thực sự chứa toạ độ (x, y)
+      if (el.querySelectorAll) {
+        if (!foundVideo) {
+          const videos = el.querySelectorAll('video') || [];
+          for (let j = 0; j < videos.length; j++) {
+            const v = videos[j];
+            if (rectContainsPoint(v.getBoundingClientRect(), x, y)) {
+              foundVideo = v;
+              break;
+            }
+          }
+          if (foundVideo) break;
+        }
+
+        if (!foundImg) {
+          const imgs = el.querySelectorAll('img') || [];
+          for (let j = 0; j < imgs.length; j++) {
+            const img = imgs[j];
+            if (rectContainsPoint(img.getBoundingClientRect(), x, y)) {
+              foundImg = img;
+              break;
+            }
+          }
+        }
       }
 
       if (!foundBg) {

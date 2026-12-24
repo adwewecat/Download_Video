@@ -315,6 +315,13 @@ test('background.js: tránh lỗi disconnected port và chặn URL phân đoạn
   assert.equal(/verifyDirectMediaUrl/.test(bgSource), true);
 });
 
+test('content.js: findMediaAt hỗ trợ ảnh nằm dưới overlay đồng thời không bắt nhầm video ngoài vùng trỏ chuột', () => {
+  const contentSource = fs.readFileSync(CONTENT_PATH, 'utf8');
+  assert.equal(/function rectContainsPoint\(rect, x, y\)/.test(contentSource), true);
+  assert.equal(/el\.querySelectorAll\('img'\)/.test(contentSource), true);
+  assert.equal(/rectContainsPoint\(v\.getBoundingClientRect\(\), x, y\)/.test(contentSource), true);
+});
+
 test('mobile script: siết chặt bộ lọc Zalo CDN tránh khớp URL API/font chứa chữ video', () => {
   const mobileSource = fs.readFileSync(MOBILE_PATH, 'utf8');
   assert.equal(/\/video\/i\.test\(name\)/.test(mobileSource), false);
