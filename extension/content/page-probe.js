@@ -33,10 +33,10 @@
   }
 
   /**
-   * Kiểm tra URL có phải luồng media cần bắt hay không.
+   * Kiểm tra URL có phải luồng media cần bắt hay không (bỏ qua phân đoạn DASH byte-range).
    */
   function checkAndEmitUrl(url) {
-    if (typeof url === 'string' && STREAM_URL_RE.test(url)) {
+    if (typeof url === 'string' && STREAM_URL_RE.test(url) && !/[?&](bytestart|byteend|range)=/i.test(url)) {
       emitStreamUrl(url);
     }
   }
@@ -106,8 +106,9 @@
       if (typeof performance !== 'undefined' && typeof performance.getEntriesByType === 'function') {
         const entries = performance.getEntriesByType('resource');
         for (let i = entries.length - 1; i >= 0; i--) {
-          if (entries[i] && entries[i].name && STREAM_URL_RE.test(entries[i].name)) {
-            emitStreamUrl(entries[i].name);
+          const name = entries[i] && entries[i].name;
+          if (name && STREAM_URL_RE.test(name) && !/[?&](bytestart|byteend|range)=/i.test(name)) {
+            emitStreamUrl(name);
             break;
           }
         }

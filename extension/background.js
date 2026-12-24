@@ -276,13 +276,55 @@ async function ensureOffscreenDocument() {
 }
 
 /**
+ * Kiểm tra URL có phải phân đoạn byte-range/DASH rời rạc (không phải file video hoàn chỉnh) hay không.
+ */
+function isPartialRangeUrl(url) {
+  return /[?&](bytestart|byteend|range)=/i.test(String(url || ''));
+}
+
+/**
+ * Xác thực URL media trực tiếp trả về dữ liệu media hợp lệ (tránh lưu trang lỗi HTML thành .mp4).
+ */
+async function verifyDirectMediaUrl(url) {
+  try {
+    let resp = await fetch(url, { method: 'HEAD', credentials: 'include' });
+    if (resp.status === 405 || resp.status === 501) {
+      resp = await fetch(url, {
+        method: 'GET',
+        headers: { Range: 'bytes=0-0' },
+        credentials: 'include'
+      });
+    }
+    if (!resp.ok) {
+      return { ok: false, reason: `Máy chủ trả về HTTP ${resp.status}` };
+    }
+    const ct = (resp.headers.get('content-type') || '').toLowerCase();
+    if (ct && (ct.includes('text/html') || ct.includes('application/json') || ct.includes('text/plain'))) {
+      return { ok: false, reason: `Liên kết trả về ${ct} thay vì file video` };
+    }
+    const len = parseInt(resp.headers.get('content-length') || '0', 10);
+    if (resp.status === 200 && len > 0 && len < 1024) {
+      return { ok: false, reason: 'File video quá nhỏ hoặc bị hỏng' };
+    }
+    return { ok: true };
+  } catch {
+    // Nếu fetch bị chặn ở tầng mạng nhưng chrome.downloads vẫn có thể tải, cho phép thử tiếp
+    return { ok: true };
+  }
+}
+
+/**
  * Dự phòng tải trực tiếp hoàn toàn trong Extension khi chưa cài Native Host:
  * - Luồng HLS (.m3u8 / .vl): tải & ghép phân đoạn qua Offscreen Document.
- * - Video HTTP trực tiếp (.mp4/.webm/CDN): tải thẳng qua chrome.downloads.
+ * - Video HTTP trực tiếp (.mp4/.webm/CDN): kiểm tra hợp lệ rồi tải thẳng qua chrome.downloads.
  */
 async function fallbackInBrowserDownload({ jobId, url, referer, quality, title, tabId, frameId }) {
   updateBadge(1);
   try {
+    if (!url || isPartialRangeUrl(url)) {
+      throw new Error('Video này dùng luồng phân mảnh DASH — cần Native Host (native-host\\setup.bat) để ghép');
+    }
+
     const isHls = /\.(m3u8|vl)(\?|$)/i.test(url);
     const isDirectMedia =
       /\.(mp4|webm|m4v|mov|mp3|m4a)(\?|$)/i.test(url) ||
@@ -318,6 +360,10 @@ async function fallbackInBrowserDownload({ jobId, url, referer, quality, title, 
     }
 
     if (isDirectMedia) {
+      const check = await verifyDirectMediaUrl(url);
+      if (!check.ok) {
+        throw new Error(check.reason || 'Liên kết không phải file video hợp lệ');
+      }
       const extMatch = url.match(/\.(mp4|webm|m4v|mov|mp3|m4a)(\?|$)/i);
       const ext = extMatch ? extMatch[1].toLowerCase() : 'mp4';
       const suggestedName = buildSafeVideoFilename(title, ext);
@@ -345,6 +391,9 @@ async function fallbackInBrowserDownload({ jobId, url, referer, quality, title, 
  * Quản lý vòng đời của một tác vụ tải qua yt-dlp Native Host (tự động fallback nếu chưa cài Host).
  */
 async function startYtDlpJob({ jobId, url, referer, platform, quality, title, noPrompt, tabId, frameId }) {
+  // Thu thập cookie trước khi mở Native Port để tránh port tự ngắt trong lúc await
+  const cookies = await getCookiesForPlatform(platform);
+
   updateBadge(1);
 
   let finished = false;
@@ -430,9 +479,9 @@ async function startYtDlpJob({ jobId, url, referer, platform, quality, title, no
     }
   });
 
-  // Thu thập cookie và gửi lệnh download tới Host (kèm tiêu đề để mở Save As dialog)
+  // Gửi lệnh download tới Host (chỉ gửi nếu port chưa bị ngắt kết nối)
   try {
-    const cookies = await getCookiesForPlatform(platform);
+    if (finished) return;
     port.postMessage({
       action: 'download',
       url,
@@ -443,6 +492,7 @@ async function startYtDlpJob({ jobId, url, referer, platform, quality, title, no
       cookies
     });
   } catch (e) {
+    if (finished) return;
     finishJob();
     const errMsg = e.message || 'Lỗi kết nối Native Host';
     sendToTab(tabId, frameId, { type: 'DVI_ERROR', jobId, message: errMsg });

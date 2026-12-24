@@ -4,7 +4,7 @@
 
 ## 1. Project Overview
 
-- **Name:** Download_Video_Image (`v2.2.0`)
+- **Name:** Download_Video_Image (`v2.2.1`)
 - **Goal:** Multi-platform media downloader: Chrome Extension (`extension/`) + Windows Native Messaging Host (`native-host/`) + Standalone Chrome-style Android Browser App (`android-app/`).
 - **Repository:** `https://github.com/adwewecat/Download_Video.git` (branch `main`)
 

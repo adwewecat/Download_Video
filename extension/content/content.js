@@ -396,10 +396,10 @@
       if (options.manifestOnly) {
         return null;
       }
-      // 2. Kế tiếp tìm file video mp4 / webm
+      // 2. Kế tiếp tìm file video mp4 / webm (bỏ qua phân đoạn byte-range DASH)
       for (let i = entries.length - 1; i >= 0; i--) {
         const name = entries[i].name;
-        if (name && typeof name === 'string' && /\.(mp4|webm)(\?|$)/i.test(name)) {
+        if (name && typeof name === 'string' && /\.(mp4|webm)(\?|$)/i.test(name) && !/[?&](bytestart|byteend|range)=/i.test(name)) {
           return name;
         }
       }
@@ -407,8 +407,8 @@
       for (let i = entries.length - 1; i >= 0; i--) {
         const name = entries[i].name;
         if (name && typeof name === 'string' && /fbcdn\.net/i.test(name) && (/video/i.test(name) || /\/v\//i.test(name) || /\.mp4/i.test(name))) {
-          // Bỏ qua các file ảnh tĩnh như _n.jpg
-          if (!/\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(name)) {
+          // Bỏ qua các file ảnh tĩnh như _n.jpg và phân đoạn byte-range
+          if (!/\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(name) && !/[?&](bytestart|byteend|range)=/i.test(name)) {
             return name;
           }
         }

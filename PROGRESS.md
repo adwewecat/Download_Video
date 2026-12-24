@@ -4,6 +4,11 @@
 
 ## Recent Milestones
 
+- **[2026-12-24] Fix disconnected port race & corrupt Instagram.mp4 (`v2.2.1`)**
+  - **Done:** Moved `await getCookiesForPlatform(platform)` before `connectNative` and added `if (finished) return;` guard around `port.postMessage` in `extension/background.js`; added `isPartialRangeUrl` & `verifyDirectMediaUrl` checks in `background.js` and filtered out `bytestart`/`byteend`/`range` DASH fragment URLs in `page-probe.js` & `content.js` plus empty/HTML checks in `offscreen.js`. Added regression tests in `tests/extension-safety.test.js`.
+  - **Issues Fixed:** Eliminated `"Attempting to use a disconnected port object"` error when Native Host is absent and prevented unplayable partial DASH/HTML files (such as `Instagram.mp4` `0xC00D36E5`) from being saved as `.mp4`.
+  - **Next:** Reload the unpacked extension in `chrome://extensions` and verify on target sites.
+
 - **[2026-12-18] Pure-extension standalone download & folder memory**
   - **Done:** Added in-extension HLS (`.m3u8`/`.vl`, including AES-128 & fMP4) downloader via MV3 Offscreen Document (`extension/hls-utils.js`, `extension/offscreen.html`, `extension/offscreen.js`), automatic fallback in `extension/background.js` when Native Host is not installed, `fetch`/`XHR`/`performance` stream capture in `extension/content/page-probe.js`, and remembered subfolder + `saveAs: false` default via `extension/popup.html` & `extension/popup.js` (`chrome.storage.local`). Added unit tests in `tests/hls-utils.test.js` and updated `tests/extension-safety.test.js`.
   - **Issues Fixed:** Eliminated `"Chưa cài trình hỗ trợ — chạy native-host\setup.bat"` blocker for HLS/direct streams so users only need to load the extension, and stopped repeated folder prompts by remembering `dvi_save_subfolder` (`Download_Video` default) with `dvi_ask_every_time: false`.

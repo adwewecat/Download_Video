@@ -301,6 +301,16 @@ test('background.js: handleDirectDownload không truyền Referer header vào ch
   assert.equal(/name:\s*['"]Referer['"]/.test(bgSource), false);
 });
 
+test('background.js: tránh lỗi disconnected port và chặn URL phân đoạn byte-range/HTML giả mạo video', () => {
+  const bgSource = fs.readFileSync(BACKGROUND_PATH, 'utf8');
+  const cookieAwaitIdx = bgSource.indexOf('await getCookiesForPlatform(platform)');
+  const connectIdx = bgSource.indexOf('chrome.runtime.connectNative(NATIVE_HOST_NAME)');
+  assert.ok(cookieAwaitIdx > 0 && connectIdx > cookieAwaitIdx, 'Phải lấy cookie trước khi connectNative');
+  assert.equal(/if\s*\(finished\)\s*return;\s*port\.postMessage/.test(bgSource), true);
+  assert.equal(/isPartialRangeUrl/.test(bgSource), true);
+  assert.equal(/verifyDirectMediaUrl/.test(bgSource), true);
+});
+
 test('mobile script: siết chặt bộ lọc Zalo CDN tránh khớp URL API/font chứa chữ video', () => {
   const mobileSource = fs.readFileSync(MOBILE_PATH, 'utf8');
   assert.equal(/\/video\/i\.test\(name\)/.test(mobileSource), false);

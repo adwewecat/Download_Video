@@ -126,6 +126,17 @@ async function downloadHlsToBlobUrl({ jobId, url, quality, filename }) {
   await Promise.all(workers);
 
   const blobParts = initChunk ? [initChunk, ...chunks] : chunks;
+  const totalBytes = blobParts.reduce((sum, part) => sum + (part ? part.byteLength : 0), 0);
+  if (totalBytes === 0) {
+    throw new Error('Dữ liệu video tải về rỗng (0 byte)');
+  }
+  const firstChunk = blobParts[0];
+  if (firstChunk && firstChunk.byteLength >= 15) {
+    const head = String.fromCharCode(...firstChunk.slice(0, 15)).trim().toLowerCase();
+    if (head.startsWith('<!doctype') || head.startsWith('<html')) {
+      throw new Error('Máy chủ trả về trang HTML thay vì dữ liệu video');
+    }
+  }
   const mimeType = parsed.isFmp4 ? 'video/mp4' : 'video/mp2t';
   const ext = parsed.isFmp4 ? 'mp4' : 'ts';
   const finalName = filename
