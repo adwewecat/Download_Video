@@ -39,24 +39,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     } catch {}
   }
 
-  pickDirBtn.addEventListener('click', async () => {
-    if (typeof window.showDirectoryPicker !== 'function') {
-      showSaved('Trình duyệt không hỗ trợ chọn thư mục trực tiếp');
-      return;
-    }
-    try {
-      const handle = await window.showDirectoryPicker({ id: 'dvi-save-dir', mode: 'readwrite' });
-      await globalThis.DVIFsStore.saveDirectoryHandle(handle);
-      chrome.storage.local.set({ dvi_picked_dir_name: handle.name, dvi_ask_every_time: false }, () => {
-        askCheckbox.checked = false;
-        pickedDirEl.textContent = `📁 ${handle.name}`;
-        showSaved(`Đã nhớ thư mục: ${handle.name}`);
-      });
-    } catch (err) {
-      if (err && err.name !== 'AbortError') {
-        showSaved('Không thể chọn thư mục');
-      }
-    }
+  pickDirBtn.addEventListener('click', () => {
+    // Mở trang picker.html trong tab riêng vì popup bị Chrome tự đóng khi hộp thoại OS mở ra
+    chrome.tabs.create({ url: chrome.runtime.getURL('picker.html') });
   });
 
   clearDirBtn.addEventListener('click', async () => {

@@ -17,6 +17,7 @@ const HLS_UTILS_PATH = path.join(ROOT, 'extension', 'hls-utils.js');
 const FS_STORE_PATH = path.join(ROOT, 'extension', 'fs-store.js');
 const OFFSCREEN_PATH = path.join(ROOT, 'extension', 'offscreen.js');
 const POPUP_PATH = path.join(ROOT, 'extension', 'popup.js');
+const PICKER_PATH = path.join(ROOT, 'extension', 'picker.js');
 const MOBILE_PATH = path.join(ROOT, 'android-app', 'app', 'src', 'main', 'assets', 'dvi_mobile_content.js');
 const UTILS_PATH = path.join(ROOT, 'extension', 'content', 'media-utils.js');
 
@@ -27,6 +28,7 @@ test('tất cả script JS của extension và mobile phải hợp lệ cú phá
     FS_STORE_PATH,
     OFFSCREEN_PATH,
     POPUP_PATH,
+    PICKER_PATH,
     UTILS_PATH,
     CONTENT_PATH,
     PROBE_PATH,

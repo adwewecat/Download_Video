@@ -5,7 +5,7 @@
 ## Recent Milestones
 
 - **[2026-12-24] Remember OS folder (File System Access + IndexedDB) & image subfolder routing (`v2.2.2`)**
-  - **Done:** Added `extension/fs-store.js` (IndexedDB `FileSystemDirectoryHandle` persistence), updated `popup.html`/`popup.js` with "Chọn..." / "Xóa" OS folder picker (`showDirectoryPicker`), added direct folder saving in `offscreen.js` (`saveBlobToRememberedDir`, `DVI_OFFSCREEN_SAVE_URL`), and added `chrome.downloads.onDeterminingFilename` in `background.js` so HTTP images and all extension downloads stay in the remembered folder without repeated prompts.
+  - **Done:** Added `extension/fs-store.js` (IndexedDB `FileSystemDirectoryHandle` persistence), `extension/picker.html` + `extension/picker.js` (dedicated tab so `showDirectoryPicker` does not close on OS dialog focus loss), updated `popup.html`/`popup.js`, added direct folder saving in `offscreen.js`, and added `chrome.downloads.onDeterminingFilename` in `background.js` so HTTP images and all extension downloads stay in the remembered folder without repeated prompts.
   - **Issues Fixed:** Eliminated repeated folder selection for both video and image downloads; users can pick any OS folder once (e.g., on `D:\` or `E:\`) or use the remembered `Downloads` subfolder.
   - **Next:** Reload the unpacked extension in `chrome://extensions` and test video + image downloads.
 

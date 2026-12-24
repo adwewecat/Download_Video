@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Chọn thư mục lưu — Download Video &amp; Image</title>
+  <style>
+    body {
+      max-width: 480px;
+      margin: 48px auto;
+      padding: 24px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #111827;
+      background: #f9fafb;
+    }
+    .card {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 18px;
+    }
+    p {
+      margin: 0 0 18px;
+      font-size: 14px;
+      color: #4b5563;
+      line-height: 1.5;
+    }
+    .current {
+      margin-bottom: 16px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #f3f4f6;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    button {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 8px;
+      background: #2563eb;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .status {
+      margin-top: 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #059669;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Chọn thư mục lưu cố định</h1>
+    <p>Chọn thư mục bất kỳ trên máy (ổ D:\, E:\, Desktop...). Sau khi chọn xong 1 lần, mọi video và hình ảnh tải về sẽ tự động lưu vào đây.</p>
+    <div id="currentDir" class="current">Chưa chọn thư mục cố định</div>
+    <button id="pickBtn" type="button">Chọn thư mục trên máy...</button>
+    <div id="status" class="status"></div>
+  </div>
+  <script src="fs-store.js"></script>
+  <script src="picker.js"></script>
+</body>
+</html>
