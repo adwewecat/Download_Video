@@ -397,9 +397,9 @@
       // 3. Quét link video từ Facebook CDN (*.fbcdn.net)
       for (let i = entries.length - 1; i >= 0; i--) {
         const name = entries[i].name;
-        if (name && typeof name === 'string' && /fbcdn\.net/i.test(name) && (/video/i.test(name) || /\/v\//i.test(name) || /\.mp4/i.test(name))) {
-          // Bỏ qua các file ảnh tĩnh như _n.jpg và phân đoạn byte-range
-          if (!/\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(name) && !/[?&](bytestart|byteend|range)=/i.test(name)) {
+        if (name && typeof name === 'string' && /fbcdn\.net/i.test(name) && (/video/i.test(name) || /\.mp4/i.test(name))) {
+          // Bỏ qua các file ảnh tĩnh (.jpg, .png, .webp, .avif, ...) và phân đoạn byte-range
+          if (!/\.(jpg|jpeg|png|webp|avif|gif|svg|ico|heic)(\?|$)/i.test(name) && !/[?&](bytestart|byteend|range)=/i.test(name)) {
             return name;
           }
         }

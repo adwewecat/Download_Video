@@ -330,7 +330,7 @@ async function verifyDirectMediaUrl(url) {
       return { ok: false, reason: `Máy chủ trả về HTTP ${resp.status}` };
     }
     const ct = (resp.headers.get('content-type') || '').toLowerCase();
-    if (ct && (ct.includes('text/html') || ct.includes('application/json') || ct.includes('text/plain'))) {
+    if (ct && (ct.includes('text/html') || ct.includes('application/json') || ct.includes('text/plain') || ct.startsWith('image/'))) {
       return { ok: false, reason: `Liên kết trả về ${ct} thay vì file video` };
     }
     const buf = await resp.arrayBuffer();

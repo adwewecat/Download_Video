@@ -4,6 +4,11 @@
 
 ## Recent Milestones
 
+- **[2026-12-24] Block .avif & image/* from Facebook video stream detection**
+  - **Done:** Excluded `.avif`/`.svg`/`.ico`/`.heic` and removed overly broad `/\/v\//i` match on `fbcdn.net` in `extension/content/content.js` (`findDirectStreamFromPerformance`), and rejected `image/*` `Content-Type` in `verifyDirectMediaUrl` (`extension/background.js`).
+  - **Issues Fixed:** Prevented 40x40 Facebook `.avif` avatar thumbnails from being misidentified as video streams and downloaded as `Facebook_*.avif`.
+  - **Next:** Reload the unpacked extension in `chrome://extensions` and verify on Facebook video URL.
+
 - **[2026-12-24] Support Facebook pcb video permalinks & direct download notifications**
   - **Done:** Updated `normalizePermalink` for `facebook` in `extension/content/media-utils.js` to handle `/<user>/videos/pcb.<album>/<id>`, added `notifyDone` for completed `DVI_DIRECT` video/savedDirectly downloads in `extension/background.js`, and added a unit test in `tests/media-utils.test.js`.
   - **Issues Fixed:** Fixed Facebook `videos/pcb.*` URLs failing permalink validation and ensured completed direct video downloads show the notification with the "Mở thư mục" button.
