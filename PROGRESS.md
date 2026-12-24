@@ -4,6 +4,11 @@
 
 ## Recent Milestones
 
+- **[2026-12-24] Support Facebook pcb video permalinks & direct download notifications**
+  - **Done:** Updated `normalizePermalink` for `facebook` in `extension/content/media-utils.js` to handle `/<user>/videos/pcb.<album>/<id>`, added `notifyDone` for completed `DVI_DIRECT` video/savedDirectly downloads in `extension/background.js`, and added a unit test in `tests/media-utils.test.js`.
+  - **Issues Fixed:** Fixed Facebook `videos/pcb.*` URLs failing permalink validation and ensured completed direct video downloads show the notification with the "Mở thư mục" button.
+  - **Next:** Reload the unpacked extension in `chrome://extensions` and test the Facebook video URL.
+
 - **[2026-12-24] Remove MAX button (always highest quality) & tighten Instagram permalink**
   - **Done:** Removed `btnMax` from `extension/content/content.js` and updated primary `btnDownload` to always request `'best'` quality; tightened Instagram permalink matching in `extension/content/media-utils.js` (support `/<user>/p|reel/<id>/` and require numeric ID on `/stories/`). Updated `tests/extension-safety.test.js`.
   - **Issues Fixed:** Simplified toolbar to Download (`⬇`, always highest quality) + `MP3`, and prevented `/stories/<user>/` without ID from triggering `[instagram:user]` extraction errors.

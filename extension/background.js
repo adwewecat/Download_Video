@@ -98,7 +98,17 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   // Tải trực tiếp (ảnh hoặc video mp4 file thường)
   if (message.type === 'DVI_DIRECT') {
     handleDirectDownload(message)
-      .then((result) => sendResponse(result))
+      .then((result) => {
+        if (result && result.ok) {
+          const fileLabel = result.savedDirectly
+            ? `${result.savedDir}/${result.filename}`
+            : (result.filename || message.filename || '');
+          if (/\.(mp4|webm|m4v|mov|ts|mp3|m4a)$/i.test(fileLabel) || result.savedDirectly) {
+            notifyDone(fileLabel || 'Media', '', null, result.downloadId || null);
+          }
+        }
+        sendResponse(result);
+      })
       .catch((err) => sendResponse({ ok: false, error: err.message || String(err) }));
     return true; // Phản hồi bất đồng bộ
   }

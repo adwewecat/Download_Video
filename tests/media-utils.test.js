@@ -131,6 +131,7 @@ test('isPermalink: nhận diện URL bài viết / video trên từng nền tả
   assert.ok(U.isPermalink('facebook', 'https://www.facebook.com/watch/?v=123'));
   assert.ok(U.isPermalink('facebook', 'https://www.facebook.com/reel/123'));
   assert.ok(U.isPermalink('facebook', 'https://www.facebook.com/somepage/videos/123/'));
+  assert.ok(U.isPermalink('facebook', 'https://www.facebook.com/100005258114035/videos/pcb.3430457007139536/4682141355391297'));
   assert.ok(U.isPermalink('facebook', 'https://www.facebook.com/user/posts/1234567890/'));
   assert.ok(U.isPermalink('facebook', 'https://www.facebook.com/video.php?v=1234567890'));
   assert.ok(U.isPermalink('facebook', 'https://www.facebook.com/permalink.php?story_fbid=123&id=456'));

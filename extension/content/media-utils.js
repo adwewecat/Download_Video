@@ -285,7 +285,7 @@
         if (reelMatch) {
           return `${origin}/reel/${reelMatch[1]}`;
         }
-        const vidMatch = /^\/([^/?#]+)\/videos\/(\d+)/.exec(path);
+        const vidMatch = /^\/([^/?#]+)\/videos\/(?:pcb\.[^/?#]+\/)?(\d+)/.exec(path);
         if (vidMatch) {
           return `${origin}/${vidMatch[1]}/videos/${vidMatch[2]}/`;
         }
