@@ -4,6 +4,11 @@
 
 ## Recent Milestones
 
+- **[2026-12-24] Prefer social permalink over fbcdn.net & exclude .srt/.vtt subtitles**
+  - **Done:** Updated `extension/content/content.js` so `ytdlp` route always resolves the social platform permalink first (before falling back to `fbcdn.net` direct URLs) and excluded `.srt`/`.vtt`/`.ass`/`.xml`/`.json` from `findDirectStreamFromPerformance`.
+  - **Issues Fixed:** Prevented Facebook Reel/video downloads from picking up `.srt` subtitle files (`Facebook_*.srt`) instead of extracting the 1080x1920 MP4 video via `yt-dlp`.
+  - **Next:** Verify in Chrome and confirm a real `.mp4` video is downloaded.
+
 - **[2026-12-24] Block .avif & image/* from Facebook video stream detection**
   - **Done:** Excluded `.avif`/`.svg`/`.ico`/`.heic` and removed overly broad `/\/v\//i` match on `fbcdn.net` in `extension/content/content.js` (`findDirectStreamFromPerformance`), and rejected `image/*` `Content-Type` in `verifyDirectMediaUrl` (`extension/background.js`).
   - **Issues Fixed:** Prevented 40x40 Facebook `.avif` avatar thumbnails from being misidentified as video streams and downloaded as `Facebook_*.avif`.

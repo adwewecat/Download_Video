@@ -398,8 +398,8 @@
       for (let i = entries.length - 1; i >= 0; i--) {
         const name = entries[i].name;
         if (name && typeof name === 'string' && /fbcdn\.net/i.test(name) && (/video/i.test(name) || /\.mp4/i.test(name))) {
-          // Bỏ qua các file ảnh tĩnh (.jpg, .png, .webp, .avif, ...) và phân đoạn byte-range
-          if (!/\.(jpg|jpeg|png|webp|avif|gif|svg|ico|heic)(\?|$)/i.test(name) && !/[?&](bytestart|byteend|range)=/i.test(name)) {
+          // Bỏ qua các file ảnh tĩnh, phụ đề (.srt/.vtt) và phân đoạn byte-range
+          if (!/\.(jpg|jpeg|png|webp|avif|gif|svg|ico|heic|srt|vtt|ass|xml|json)(\?|$)/i.test(name) && !/[?&](bytestart|byteend|range)=/i.test(name)) {
             return name;
           }
         }
@@ -971,8 +971,8 @@
       if (route === 'ytdlp') {
         // Định tuyến sang yt-dlp qua Service Worker
         let targetUrl;
-        if (url && typeof url === 'string' && /^https?:\/\//i.test(url) && (/\.(m3u8|mpd|vl)(\?|$)/i.test(url) || /fbcdn\.net/i.test(url) || /\.(mp4|webm)(\?|$)/i.test(url))) {
-          // Luồng stream HLS / DASH trực tiếp hoặc file media trực tiếp (như fbcdn / mp4)
+        if (!platform && url && typeof url === 'string' && /^https?:\/\//i.test(url) && (/\.(m3u8|mpd|vl|mp4|webm)(\?|$)/i.test(url) || /fbcdn\.net/i.test(url))) {
+          // Luồng stream HLS / DASH hoặc file media trực tiếp trên web thường (không phải MXH)
           targetUrl = url;
         } else {
           const levels = collectLevels(element);
