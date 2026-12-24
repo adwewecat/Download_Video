@@ -4,6 +4,11 @@
 
 ## Recent Milestones
 
+- **[2026-12-24] Remember OS folder (File System Access + IndexedDB) & image subfolder routing (`v2.2.2`)**
+  - **Done:** Added `extension/fs-store.js` (IndexedDB `FileSystemDirectoryHandle` persistence), updated `popup.html`/`popup.js` with "Chọn..." / "Xóa" OS folder picker (`showDirectoryPicker`), added direct folder saving in `offscreen.js` (`saveBlobToRememberedDir`, `DVI_OFFSCREEN_SAVE_URL`), and added `chrome.downloads.onDeterminingFilename` in `background.js` so HTTP images and all extension downloads stay in the remembered folder without repeated prompts.
+  - **Issues Fixed:** Eliminated repeated folder selection for both video and image downloads; users can pick any OS folder once (e.g., on `D:\` or `E:\`) or use the remembered `Downloads` subfolder.
+  - **Next:** Reload the unpacked extension in `chrome://extensions` and test video + image downloads.
+
 - **[2026-12-24] Fix disconnected port race & corrupt Instagram.mp4 (`v2.2.1`)**
   - **Done:** Moved `await getCookiesForPlatform(platform)` before `connectNative`, added `if (finished) return;` guard and `disconnected port` catch fallback in `extension/background.js`; added `isPartialRangeUrl` & `verifyDirectMediaUrl` (including `moof`/`styp`/`sidx` 12-byte header check) in `background.js`, filtered out `bytestart`/`byteend`/`range` DASH fragment URLs in `page-probe.js` & `content.js`, added Instagram `video_versions` extraction in `media-utils.js`, and added empty/HTML checks in `offscreen.js`. Added regression tests in `tests/extension-safety.test.js`.
   - **Issues Fixed:** Eliminated `"Attempting to use a disconnected port object"` error when Native Host is absent and prevented unplayable partial DASH/HTML files (such as `Instagram.mp4` `0xC00D36E5`) from being saved as `.mp4`.

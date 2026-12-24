@@ -5,7 +5,7 @@
   <title>Download Video &amp; Image</title>
   <style>
     body {
-      width: 300px;
+      width: 320px;
       margin: 0;
       padding: 14px;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -33,6 +33,39 @@
       margin-bottom: 5px;
       font-weight: 600;
       color: #374151;
+    }
+    .dir-box {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+      align-items: center;
+    }
+    .dir-name {
+      flex: 1;
+      padding: 7px 9px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      background: #fff;
+      font-size: 12px;
+      color: #111827;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    button {
+      padding: 7px 10px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      background: #fff;
+      color: #111827;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #fff;
     }
     input[type="text"] {
       width: 100%;
@@ -69,9 +102,17 @@
   <h1>Download Video &amp; Image</h1>
   <div class="badge">Chế độ Extension độc lập (không cần cài thêm)</div>
 
-  <label for="subfolder">Thư mục lưu (trong Downloads):</label>
-  <input id="subfolder" type="text" placeholder="Ví dụ: Download_Video (để trống = Downloads)">
-  <div class="hint">Tự động ghi nhớ thư mục này cho mọi lần tải sau.</div>
+  <label>Thư mục lưu cố định trên máy:</label>
+  <div class="dir-box">
+    <div id="pickedDirName" class="dir-name">Mặc định (Downloads)</div>
+    <button id="pickDirBtn" class="primary" type="button">Chọn...</button>
+    <button id="clearDirBtn" type="button">Xóa</button>
+  </div>
+  <div class="hint">Chọn 1 lần (ví dụ ổ D:\ hoặc E:\), mọi video &amp; hình sẽ tự lưu vào đây.</div>
+
+  <label for="subfolder">Hoặc thư mục con (trong Downloads):</label>
+  <input id="subfolder" type="text" placeholder="Ví dụ: Download_Video">
+  <div class="hint">Dùng khi chưa chọn thư mục cố định ở trên.</div>
 
   <label class="check-row">
     <input id="askEveryTime" type="checkbox">
@@ -79,6 +120,7 @@
   </label>
 
   <div id="status" class="status"></div>
+  <script src="fs-store.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

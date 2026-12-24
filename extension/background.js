@@ -31,17 +31,18 @@ function getDownloadPrefs() {
       return;
     }
     chrome.storage.local.get(
-      { dvi_save_subfolder: 'Download_Video', dvi_ask_every_time: false },
+      { dvi_save_subfolder: 'Download_Video', dvi_ask_every_time: false, dvi_picked_dir_name: '' },
       (items) => {
         if (chrome.runtime.lastError || !items) {
-          resolve({ subfolder: 'Download_Video', askEveryTime: false });
+          resolve({ subfolder: 'Download_Video', askEveryTime: false, pickedDirName: '' });
           return;
         }
         const rawSub = typeof items.dvi_save_subfolder === 'string' ? items.dvi_save_subfolder : '';
         const cleanSub = rawSub.replace(/[\\:*?"<>|]/g, '/').replace(/^\/+|\/+$/g, '');
         resolve({
           subfolder: cleanSub,
-          askEveryTime: Boolean(items.dvi_ask_every_time)
+          askEveryTime: Boolean(items.dvi_ask_every_time),
+          pickedDirName: typeof items.dvi_picked_dir_name === 'string' ? items.dvi_picked_dir_name : ''
         });
       }
     );
@@ -157,10 +158,32 @@ async function handleDirectDownload({ url, filename, saveAs }) {
   }
 
   const prefs = await getDownloadPrefs();
+  const shouldAsk = typeof saveAs === 'boolean' ? saveAs : prefs.askEveryTime;
+
+  // Nếu người dùng đã chọn thư mục cố định trên máy (D:\, E:\...) và không bật hỏi mỗi lần, lưu thẳng vào thư mục đó
+  if (!shouldAsk && prefs.pickedDirName && !/^blob:chrome-extension:\/\//i.test(trimmed)) {
+    try {
+      await ensureOffscreenDocument();
+      const baseName = (filename && typeof filename === 'string' && filename.trim())
+        ? filename.trim()
+        : `media-${Date.now()}`;
+      const saved = await chrome.runtime.sendMessage({
+        type: 'DVI_OFFSCREEN_SAVE_URL',
+        url: trimmed,
+        filename: baseName
+      });
+      if (saved && saved.ok) {
+        return { ok: true, savedDirectly: true, savedDir: saved.savedDir, filename: saved.filename };
+      }
+    } catch {
+      // Dự phòng sang chrome.downloads nếu Offscreen không khả dụng
+    }
+  }
+
   const options = {
     url: trimmed,
     conflictAction: 'uniquify',
-    saveAs: typeof saveAs === 'boolean' ? saveAs : prefs.askEveryTime
+    saveAs: shouldAsk
   };
 
   if (filename && typeof filename === 'string' && filename.trim()) {
@@ -349,8 +372,15 @@ async function fallbackInBrowserDownload({ jobId, url, referer, quality, title, 
       });
       activeHlsJobs.delete(jobId);
 
-      if (!res || !res.ok || !res.blobUrl) {
+      if (!res || !res.ok || (!res.blobUrl && !res.savedDirectly)) {
         throw new Error((res && res.error) || 'Không thể tải luồng HLS trong trình duyệt');
+      }
+
+      if (res.savedDirectly) {
+        const displayPath = `${res.savedDir}/${res.filename || suggestedName}`;
+        sendToTab(tabId, frameId, { type: 'DVI_DONE', jobId, file: displayPath });
+        notifyDone(displayPath);
+        return;
       }
 
       const dlRes = await handleDirectDownload({ url: res.blobUrl, filename: res.filename || suggestedName });
@@ -358,9 +388,11 @@ async function fallbackInBrowserDownload({ jobId, url, referer, quality, title, 
         chrome.runtime.sendMessage({ type: 'DVI_REVOKE_BLOB_URL', blobUrl: res.blobUrl }).catch(() => {});
         throw new Error(dlRes.error || 'Không thể lưu file video');
       }
-      pendingBlobRevokes.set(dlRes.downloadId, res.blobUrl);
+      if (dlRes.downloadId) {
+        pendingBlobRevokes.set(dlRes.downloadId, res.blobUrl);
+      }
       sendToTab(tabId, frameId, { type: 'DVI_DONE', jobId, file: res.filename || suggestedName });
-      notifyDone(res.filename || suggestedName, '', null, dlRes.downloadId);
+      notifyDone(res.filename || suggestedName, '', null, dlRes.downloadId || null);
       return;
     }
 
@@ -573,6 +605,27 @@ function notifyDone(filePath, vcodec, height, downloadId = null) {
 
   chrome.notifications.create(notifId, notifOptions, () => {
     void chrome.runtime.lastError;
+  });
+}
+
+// Tự động đưa mọi file tải từ extension (kể cả ảnh HTTP không có sẵn filename) vào thư mục con đã nhớ
+if (chrome.downloads && chrome.downloads.onDeterminingFilename) {
+  chrome.downloads.onDeterminingFilename.addListener((item, suggest) => {
+    if (!item || item.byExtensionId !== chrome.runtime.id) {
+      return false;
+    }
+    getDownloadPrefs().then((prefs) => {
+      if (prefs.subfolder) {
+        const base = getBaseName(item.filename || 'media');
+        suggest({
+          filename: applySubfolder(base, prefs.subfolder),
+          conflictAction: 'uniquify'
+        });
+      } else {
+        suggest();
+      }
+    });
+    return true;
   });
 }
 

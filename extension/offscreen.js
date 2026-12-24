@@ -63,7 +63,85 @@ async function decryptSegment(buffer, keyInfo, seq, keyCache) {
 }
 
 /**
- * Tải toàn bộ playlist HLS và trả về blobUrl sẵn sàng cho chrome.downloads.download.
+ * Ghi Blob trực tiếp vào thư mục đã nhớ trong IndexedDB nếu người dùng đã cấp quyền.
+ * Trả về { savedDir, filename } hoặc null nếu chưa chọn thư mục / chưa có quyền.
+ */
+async function saveBlobToRememberedDir(blob, filename) {
+  if (!globalThis.DVIFsStore) return null;
+  let handle = null;
+  try {
+    handle = await globalThis.DVIFsStore.getDirectoryHandle();
+  } catch {
+    return null;
+  }
+  if (!handle) return null;
+
+  try {
+    const perm = await handle.queryPermission({ mode: 'readwrite' });
+    if (perm !== 'granted') return null;
+
+    const cleanName = String(filename || `media-${Date.now()}`)
+      .split('/')
+      .pop()
+      .replace(/[\\/:*?"<>|]/g, '_')
+      .trim() || `media-${Date.now()}`;
+
+    const dotIdx = cleanName.lastIndexOf('.');
+    const base = dotIdx > 0 ? cleanName.slice(0, dotIdx) : cleanName;
+    const ext = dotIdx > 0 ? cleanName.slice(dotIdx) : '';
+
+    let candidate = cleanName;
+    for (let i = 1; i <= 99; i++) {
+      try {
+        await handle.getFileHandle(candidate, { create: false });
+        candidate = `${base} (${i})${ext}`;
+      } catch {
+        break;
+      }
+    }
+
+    const fileHandle = await handle.getFileHandle(candidate, { create: true });
+    const writable = await fileHandle.createWritable();
+    await writable.write(blob);
+    await writable.close();
+    return { savedDir: handle.name, filename: candidate };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Tải URL trực tiếp vào thư mục đã nhớ (dùng cho ảnh/video khi đã chọn thư mục cố định).
+ */
+async function saveUrlToRememberedDir({ url, filename }) {
+  if (!globalThis.DVIFsStore) return { ok: false, fallback: true };
+  let handle = null;
+  try {
+    handle = await globalThis.DVIFsStore.getDirectoryHandle();
+    if (!handle) return { ok: false, fallback: true };
+    const perm = await handle.queryPermission({ mode: 'readwrite' });
+    if (perm !== 'granted') return { ok: false, fallback: true };
+  } catch {
+    return { ok: false, fallback: true };
+  }
+
+  const resp = await fetch(url, { credentials: 'include' });
+  if (!resp.ok) {
+    return { ok: false, fallback: true };
+  }
+  const blob = await resp.blob();
+  if (!blob || blob.size === 0) {
+    return { ok: false, fallback: true };
+  }
+  const saved = await saveBlobToRememberedDir(blob, filename);
+  if (!saved) {
+    return { ok: false, fallback: true };
+  }
+  return { ok: true, savedDir: saved.savedDir, filename: saved.filename };
+}
+
+/**
+ * Tải toàn bộ playlist HLS và lưu vào thư mục đã nhớ (hoặc trả về blobUrl cho chrome.downloads).
  */
 async function downloadHlsToBlobUrl({ jobId, url, quality, filename }) {
   const H = globalThis.DVIHlsUtils;
@@ -144,6 +222,16 @@ async function downloadHlsToBlobUrl({ jobId, url, quality, filename }) {
     : `video-${Date.now()}.${ext}`;
 
   const blob = new Blob(blobParts, { type: mimeType });
+  const savedDirect = await saveBlobToRememberedDir(blob, finalName);
+  if (savedDirect) {
+    return {
+      ok: true,
+      savedDirectly: true,
+      savedDir: savedDirect.savedDir,
+      filename: savedDirect.filename
+    };
+  }
+
   const blobUrl = URL.createObjectURL(blob);
   activeBlobUrls.add(blobUrl);
 
@@ -157,6 +245,13 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     downloadHlsToBlobUrl(message)
       .then((res) => sendResponse(res))
       .catch((err) => sendResponse({ ok: false, error: err.message || String(err) }));
+    return true;
+  }
+
+  if (message.type === 'DVI_OFFSCREEN_SAVE_URL') {
+    saveUrlToRememberedDir(message)
+      .then((res) => sendResponse(res))
+      .catch(() => sendResponse({ ok: false, fallback: true }));
     return true;
   }
 
