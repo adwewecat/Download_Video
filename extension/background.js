@@ -494,7 +494,12 @@ async function startYtDlpJob({ jobId, url, referer, platform, quality, title, no
   } catch (e) {
     if (finished) return;
     finishJob();
-    const errMsg = e.message || 'Lỗi kết nối Native Host';
+    const errText = String((e && e.message) || e || '');
+    if (errText.toLowerCase().includes('disconnected port')) {
+      fallbackInBrowserDownload({ jobId, url, referer, quality, title, tabId, frameId });
+      return;
+    }
+    const errMsg = errText || 'Lỗi kết nối Native Host';
     sendToTab(tabId, frameId, { type: 'DVI_ERROR', jobId, message: errMsg });
     notifyError(errMsg);
     try { port.disconnect(); } catch {}
