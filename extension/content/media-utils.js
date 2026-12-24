@@ -388,10 +388,15 @@
   function extractStreamUrlFromHtml(html) {
     if (!html || typeof html !== 'string') return null;
 
-    // 1. Trích xuất luồng video Facebook / Instagram từ JSON script payload (playable_url, browser_native_hd_url, ...)
+    // 1. Trích xuất luồng video Facebook / Instagram từ JSON script payload (playable_url, browser_native_hd_url, video_versions, ...)
     const fbMatch = /["'](?:browser_native_hd_url|browser_native_sd_url|playable_url_quality_hd|playable_url|hd_src|sd_src|video_url)["']\s*:\s*["'](https?:\\?\/\\?\/[^"']+)["']/i.exec(html);
     if (fbMatch && fbMatch[1]) {
-      return fbMatch[1].replace(/\\\//g, '/');
+      return fbMatch[1].replace(/\\\//g, '/').replace(/\\u0026/gi, '&');
+    }
+
+    const igVersionsMatch = /["']video_versions["']\s*:\s*\[\s*\{[^}]*["']url["']\s*:\s*["'](https?:\\?\/\\?\/[^"']+)["']/i.exec(html);
+    if (igVersionsMatch && igVersionsMatch[1]) {
+      return igVersionsMatch[1].replace(/\\\//g, '/').replace(/\\u0026/gi, '&');
     }
 
     // 2. Tìm file/source thông thường

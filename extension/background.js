@@ -283,18 +283,16 @@ function isPartialRangeUrl(url) {
 }
 
 /**
- * Xác thực URL media trực tiếp trả về dữ liệu media hợp lệ (tránh lưu trang lỗi HTML thành .mp4).
+ * Xác thực URL media trực tiếp trả về file video/audio hoàn chỉnh
+ * (kiểm tra HTTP status, Content-Type và 12 byte đầu để chặn phân đoạn DASH `moof`/`styp`/`sidx`).
  */
 async function verifyDirectMediaUrl(url) {
   try {
-    let resp = await fetch(url, { method: 'HEAD', credentials: 'include' });
-    if (resp.status === 405 || resp.status === 501) {
-      resp = await fetch(url, {
-        method: 'GET',
-        headers: { Range: 'bytes=0-0' },
-        credentials: 'include'
-      });
-    }
+    const resp = await fetch(url, {
+      method: 'GET',
+      headers: { Range: 'bytes=0-11' },
+      credentials: 'include'
+    });
     if (!resp.ok) {
       return { ok: false, reason: `Máy chủ trả về HTTP ${resp.status}` };
     }
@@ -302,9 +300,16 @@ async function verifyDirectMediaUrl(url) {
     if (ct && (ct.includes('text/html') || ct.includes('application/json') || ct.includes('text/plain'))) {
       return { ok: false, reason: `Liên kết trả về ${ct} thay vì file video` };
     }
-    const len = parseInt(resp.headers.get('content-length') || '0', 10);
-    if (resp.status === 200 && len > 0 && len < 1024) {
-      return { ok: false, reason: 'File video quá nhỏ hoặc bị hỏng' };
+    const buf = await resp.arrayBuffer();
+    if (buf.byteLength >= 8) {
+      const bytes = new Uint8Array(buf);
+      const box = String.fromCharCode(bytes[4], bytes[5], bytes[6], bytes[7]);
+      if (box === 'moof' || box === 'styp' || box === 'sidx') {
+        return {
+          ok: false,
+          reason: 'Video này dùng luồng phân mảnh DASH — cần Native Host (native-host\\setup.bat) để ghép'
+        };
+      }
     }
     return { ok: true };
   } catch {

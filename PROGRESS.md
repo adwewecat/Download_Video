@@ -5,7 +5,7 @@
 ## Recent Milestones
 
 - **[2026-12-24] Fix disconnected port race & corrupt Instagram.mp4 (`v2.2.1`)**
-  - **Done:** Moved `await getCookiesForPlatform(platform)` before `connectNative`, added `if (finished) return;` guard and `disconnected port` catch fallback in `extension/background.js`; added `isPartialRangeUrl` & `verifyDirectMediaUrl` checks in `background.js` and filtered out `bytestart`/`byteend`/`range` DASH fragment URLs in `page-probe.js` & `content.js` plus empty/HTML checks in `offscreen.js`. Added regression tests in `tests/extension-safety.test.js`.
+  - **Done:** Moved `await getCookiesForPlatform(platform)` before `connectNative`, added `if (finished) return;` guard and `disconnected port` catch fallback in `extension/background.js`; added `isPartialRangeUrl` & `verifyDirectMediaUrl` (including `moof`/`styp`/`sidx` 12-byte header check) in `background.js`, filtered out `bytestart`/`byteend`/`range` DASH fragment URLs in `page-probe.js` & `content.js`, added Instagram `video_versions` extraction in `media-utils.js`, and added empty/HTML checks in `offscreen.js`. Added regression tests in `tests/extension-safety.test.js`.
   - **Issues Fixed:** Eliminated `"Attempting to use a disconnected port object"` error when Native Host is absent and prevented unplayable partial DASH/HTML files (such as `Instagram.mp4` `0xC00D36E5`) from being saved as `.mp4`.
   - **Next:** Reload the unpacked extension in `chrome://extensions` and verify on target sites.
 
