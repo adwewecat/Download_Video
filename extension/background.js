@@ -27,14 +27,14 @@ const pendingBlobRevokes = new Map();
 function getDownloadPrefs() {
   return new Promise((resolve) => {
     if (!chrome.storage || !chrome.storage.local) {
-      resolve({ subfolder: 'Download_Video', askEveryTime: false });
+      resolve({ subfolder: '', askEveryTime: false, pickedDirName: '' });
       return;
     }
     chrome.storage.local.get(
-      { dvi_save_subfolder: 'Download_Video', dvi_ask_every_time: false, dvi_picked_dir_name: '' },
+      { dvi_save_subfolder: '', dvi_ask_every_time: false, dvi_picked_dir_name: '' },
       (items) => {
         if (chrome.runtime.lastError || !items) {
-          resolve({ subfolder: 'Download_Video', askEveryTime: false, pickedDirName: '' });
+          resolve({ subfolder: '', askEveryTime: false, pickedDirName: '' });
           return;
         }
         const rawSub = typeof items.dvi_save_subfolder === 'string' ? items.dvi_save_subfolder : '';
@@ -608,14 +608,14 @@ function notifyDone(filePath, vcodec, height, downloadId = null) {
   });
 }
 
-// Tự động đưa mọi file tải từ extension (kể cả ảnh HTTP không có sẵn filename) vào thư mục con đã nhớ
+// Chỉ áp dụng thư mục con khi người dùng tự nhập (không ép 'Download_Video' mặc định để Chrome nhớ thư mục Save As gần nhất)
 if (chrome.downloads && chrome.downloads.onDeterminingFilename) {
   chrome.downloads.onDeterminingFilename.addListener((item, suggest) => {
     if (!item || item.byExtensionId !== chrome.runtime.id) {
       return false;
     }
     getDownloadPrefs().then((prefs) => {
-      if (prefs.subfolder) {
+      if (prefs.subfolder && prefs.subfolder !== 'Download_Video') {
         const base = getBaseName(item.filename || 'media');
         suggest({
           filename: applySubfolder(base, prefs.subfolder),

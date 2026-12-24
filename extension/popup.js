@@ -16,7 +16,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   chrome.storage.local.get(
-    { dvi_save_subfolder: 'Download_Video', dvi_ask_every_time: false, dvi_picked_dir_name: '' },
+    { dvi_save_subfolder: '', dvi_ask_every_time: false, dvi_picked_dir_name: '' },
     (items) => {
       subfolderInput.value = items.dvi_save_subfolder || '';
       askCheckbox.checked = Boolean(items.dvi_ask_every_time);
